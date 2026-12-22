@@ -583,3 +583,205 @@ class Tracker():
         else:
             print('Recurring expense not found.')
 
+#✓✓✓
+     def update_recurring_expenses(self):
+        try:
+            recurring_id = int(input('Enter recurring ID: '))
+        except ValueError :
+            print('Please Enter a Valid Data.')
+            return
+            
+        self.cursor.execute('''
+        SELECT * FROM recurring
+        WHERE id = ?;
+        ''',(recurring_id,))
+        
+        results = self.cursor.fetchone()
+        
+        if not results:
+            print('No recurring expenses found of this ID.')
+            return 
+        else:
+            print(results) 
+                
+        category = input('Enter new recurring expenses category: ')
+        if category == "":
+            category = results[1]     
+            
+                  
+        description = input('Enter  new recurring expenses description: ')
+        if description == "":
+                description = results[2]
+                
+                     
+        amount = input("Enter new amount of recurring expenses: ")
+        if amount == "":
+            amount = results[3]
+        else:
+            try:
+                amount = float(amount)
+            except ValueError :
+                print('Invalid amount,please enter valid amount')
+                return
+            if amount <= 0:
+                print("amount can't not be negative and zero")
+                return  
+                
+            print()
+            
+                    
+        day_of_month = input('Enter the new day of month of the recurring expenses: ')
+              
+        if day_of_month =="":
+            day_of_month = results[4]
+        else:
+            try:
+                day_of_month = int(day_of_month)
+            except ValueError :
+                print('Enter a valid date')
+                return 
+                
+            if day_of_month < 1 or day_of_month > 31:
+                print('Daye can only be between 1 and 31.')
+                return 
+                
+            print()  
+            
+              
+        self.cursor.execute('''
+        UPDATE recurring
+        SET category = ? ,
+                description = ?,
+                amount = ?,
+                day_of_month = ? 
+                WHERE id = ? 
+        ''',(category, description, amount, day_of_month, recurring_id))
+        
+        
+        
+        self.conn.commit()
+        print('Recurring expenses updated successfully.')                                                                                 
+#××××
+    def automatic_generate_recurring_expenses(self):
+        from datetime import datetime 
+        import calendar 
+        
+        current_date = datetime.now()
+        current_day = current_date.day
+        
+        self.cursor.execute('''
+        SELECT * FROM recurring;
+        ''')
+    
+        results = self.cursor.fetchall()
+        for row in results:
+            category = row[1]
+            description = row[2]
+            amount = row[3]
+            day_of_month = row[4]
+            
+#generate only after the schedule day is arrived.
+ 
+            if current_day < day_of_month:
+                continue    
+#skip days that doesnt exist in the current month   
+                                                                                  
+            last_day = calendar.monthrange(current_date.year,current_date.month)[1]  
+                                                                                                                   
+            if day_of_month <= last_day:  
+                formatted_date = current_date.replace(day = day_of_month).strftime("%Y-%m-%d")
+            else:
+                continue                                                                                       
+            self.cursor.execute('''
+            SELECT * FROM expenses
+            WHERE date = ? AND category = ? AND description = ? AND amount= ?
+            ''',(formatted_date , category , description, amount))  
+      
+            duplicate = self.cursor.fetchone()
+        
+            if duplicate:
+                continue                                                                                                                              
+        
+            self.cursor.execute('''
+            INSERT INTO expenses
+            (date, category, description, amount) 
+            VALUES (?,?,?,?)
+            ''',(formatted_date, category, description, amount))
+        self.conn.commit()    
+        print('Automatic function completed')
+                                                                                                             
+#××××
+                                        
+    def close(self):
+        self.conn.close()
+        
+#××××
+                                                                        
+tracker = Tracker()
+tracker.create_table()
+tracker.recurring_expenses_management()
+
+print("×××× EXPENSE TRACKER ××××")
+print('1. add expense')
+print('2. view expense')
+print('3. delete expense')
+print('4. search expense')
+print()
+print('×××REPORTS×××')
+print('5.Total spending')
+print('6.Highest expense')
+print('7.Lowest expense')
+print('8.Category report')
+print('9. Monthly report')
+print('10.Current month report')
+print('11.Update expense')
+print('12.Set monthly budget')
+print('13.Budget vs monthly report')
+print('14. Recurring expenses management')
+print('15.Automatic generate recurring expenses')
+print('16.Exit')
+print()
+
+while True:
+    try :                                        
+        choice = int(input('Enter choice : '))
+    except ValueError:
+        print('please Enter valid data.')
+        continue
+        
+    if choice == 1:
+        tracker.add_expenses()
+    elif choice == 2:
+        tracker.view_expenses()
+    elif choice == 3:      
+        tracker.delete_expenses()
+    elif choice == 4:
+        tracker.search_expenses()
+    elif choice == 5:
+        tracker.total_spending()
+    elif choice == 6:
+        tracker.highest_expense()
+    elif choice == 7:
+        tracker.lowest_expense()
+    elif choice == 8:
+        tracker.category_report()
+    elif choice == 9:
+        tracker.monthly_report()
+    elif choice == 10:
+        tracker.current_month_report()
+    elif choice == 11:
+        tracker.update_expense()
+    elif choice == 12:
+        tracker.set_monthly_budget()
+    elif choice == 13:
+        tracker.budget_vs_monthly_report()
+    elif choice == 14:
+        tracker.recurring_expenses_menu()
+    elif choice == 15:
+        tracker.automatic_generate_recurring_expenses()
+    elif choice == 16:
+        tracker.close()
+        print('Thank you for using expense tracker!')
+        break 
+    else:
+        print('Invalid choice')                                                                                                                                                                                                                                                                                                                                                                                                            
